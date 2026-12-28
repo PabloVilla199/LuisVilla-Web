@@ -19,8 +19,6 @@
   --fondo-2: #f5f5f7;
   --borde: #e3e3e6;
   --radio: 6px;
-  /* Alto de la barra fija del móvil */
-  --barra: 60px;
 
   /* Tamaños de letra: no usar otros. Crecen un poco en pantallas grandes. */
   --t-portada: clamp(42px, 5.2vw, 104px);

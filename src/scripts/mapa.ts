@@ -63,7 +63,9 @@ export async function crearMapa(caja: HTMLElement, marca: HTMLElement, inicial: 
     attributionControl: { compact: false }, cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, locale: textos,
   });
   mapa.touchZoomRotate.disableRotation();
-  mapa.addControl(new NavigationControl({ showCompass: false }), 'bottom-right');
+  // En el móvil, a la derecha están los accesos rápidos
+  const movil = matchMedia('(max-width: 720px)').matches;
+  mapa.addControl(new NavigationControl({ showCompass: false }), movil ? 'bottom-left' : 'bottom-right');
   new Marker({ element: marca, anchor: 'bottom' }).setLngLat(local).addTo(mapa);
 
   let marcas: Marker[] = [];
@@ -83,7 +85,12 @@ export async function crearMapa(caja: HTMLElement, marca: HTMLElement, inicial: 
     const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
     // En pantallas anchas, la lista (360 px) va encima del mapa
     const conLista = matchMedia('(min-width: 1001px)').matches;
-    mapa.fitBounds(zona, { padding: conLista ? { top: 110, bottom: 70, left: 460, right: 90 } : { top: 130, bottom: 60, left: 72, right: 72 }, maxZoom: 16, duration: 500, animate });
+    // Si el local es el punto más a la izquierda o a la derecha, hace falta sitio para el logo
+    const lado = (borde: number, libre: number) => (!movil || borde === local[0] ? 72 : libre);
+    const padding = conLista
+      ? { top: 110, bottom: 70, left: 460, right: 90 }
+      : { top: 130, bottom: 60, left: lado(zona.getWest(), 28), right: lado(zona.getEast(), 50) };
+    mapa.fitBounds(zona, { padding, maxZoom: movil ? 17 : 16, duration: 500, animate });
   };
   mostrar(inicial);
 

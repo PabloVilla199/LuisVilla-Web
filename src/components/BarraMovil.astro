@@ -3,32 +3,54 @@ import { negocio } from '../data/negocio';
 import { textos } from '../data/textos';
 
 const t = textos.barra;
+const accesos = [
+  { icono: 'agenda', texto: t.reservar, href: negocio.reservas },
+  { icono: 'telefono', texto: t.llamar, href: negocio.telefono.enlace },
+  { icono: 'lugar', texto: t.llegar, href: negocio.direccion.ruta },
+];
 ---
 
 <nav class="barra" aria-label={t.nombre}>
-  <a class="reservar" href={negocio.reservas}>{t.reservar}</a>
-  <a href={negocio.telefono.enlace}>{t.llamar}</a>
-  <a href={negocio.direccion.ruta}>{t.llegar}</a>
+  {accesos.map(({ icono, texto, href }) => (
+    <a class={icono} href={href} title={texto}>
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        {icono === 'agenda' && <path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM2.500 8h3M2.500 16h3M9.500 12.500l2.200 2.200 4.300-5" />}
+        {icono === 'telefono' && <path d="M21 16.500v2.700a1.800 1.800 0 0 1-2 1.800A17.500 17.500 0 0 1 3 5a1.800 1.800 0 0 1 1.800-2h2.700a1.800 1.800 0 0 1 1.800 1.500l.6 2.700a1.800 1.800 0 0 1-.5 1.700L8.200 10a14 14 0 0 0 5.800 5.800l1.100-1.200a1.800 1.800 0 0 1 1.700-.5l2.700.6a1.800 1.800 0 0 1 1.500 1.800z" />}
+        {icono === 'lugar' && <><path d="M12 21.500c4.300-4.500 7-8.100 7-11.500a7 7 0 1 0-14 0c0 3.400 2.700 7 7 11.500z" /><circle cx="12" cy="10" r="2.500" /></>}
+      </svg>
+      <span class="oculto">{texto}</span>
+    </a>
+  ))}
 </nav>
+
+<script>
+  // En la portada ya están «Reservar cita» y el teléfono: los accesos salen al dejarlos atrás
+  const barra = document.querySelector<HTMLElement>('.barra')!;
+  const portada = document.querySelector('#inicio .botones');
+  if (portada) new IntersectionObserver(([entrada]) => barra.toggleAttribute('data-fuera', entrada.isIntersecting)).observe(portada);
+</script>
 
 <style>
   .barra { display: none; }
 
   @media (max-width: 720px) {
+    /* Pegados al borde derecho, al alcance del pulgar: así apenas pisan el texto */
     .barra {
-      position: fixed; inset: auto 0 0; z-index: 10;
-      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: var(--barra);
-      background: var(--fondo); border-top: 1px solid var(--borde);
+      position: fixed; right: 0; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 10;
+      display: grid; width: 48px;
+      background: var(--fondo); border: 1px solid var(--morado); border-right: 0; border-radius: var(--radio) 0 0 var(--radio); overflow: hidden;
+      transition: transform 0.2s ease, visibility 0.2s;
     }
-    /* El aviso de cookies ocupa el mismo sitio: mientras se ve, la barra espera */
+    .barra[data-fuera] { transform: translateX(100%); visibility: hidden; }
+    /* Mientras se ve el aviso de cookies, esperan */
     :global([data-cookies='pendiente']) .barra, :global([data-aviso]) .barra { display: none; }
-    a { display: grid; place-items: center; font-size: var(--t-menor); font-weight: 600; text-decoration: none; }
-    a + a { border-left: 1px solid var(--borde); }
+    a { display: grid; place-items: center; height: 50px; color: var(--morado); }
+    a + a { border-top: 1px solid var(--morado); }
+    a:active { background: var(--morado-suave); }
     a:focus-visible { outline-offset: -4px; }
-    .reservar, .reservar:hover { background: var(--morado); color: #fff; }
-    .reservar:focus-visible { outline-color: #fff; }
-    /* Hueco al final de la página para que no tape el pie */
-    :global(body) { padding-bottom: var(--barra); }
-    :global(html) { scroll-padding-bottom: calc(var(--barra) + 12px); }
+    .agenda, .agenda:hover { background: var(--morado); color: #fff; }
+    .agenda:active { background: var(--morado-hover); }
+    .agenda:focus-visible { outline-color: #fff; }
   }
+  @media (prefers-reduced-motion: reduce) { .barra { transition: none; } }
 </style>

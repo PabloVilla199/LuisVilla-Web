@@ -139,6 +139,10 @@ const lejos = (lugar: [number, number]) => `a ${Math.round(metros([geo.lon, geo.
     .mapa :global(.marca img) { width: 84px; height: auto; }
   }
   @media (max-width: 720px) {
-    section { padding-block: 64px; }
+    section { padding-block: 32px 64px; }
+    .mapa { height: 420px; }
+    .mapa :global(.punto) { width: 24px; height: 24px; }
+    /* Por encima de la atribución, que puede ocupar dos líneas */
+    .mapa :global(.maplibregl-ctrl-bottom-left) { bottom: 36px; }
   }
 </style>
