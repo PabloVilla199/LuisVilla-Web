@@ -1,0 +1,82 @@
+---
+import { Image, Picture } from 'astro:assets';
+import logo from '../assets/logo.png';
+import { publicaciones } from '../data/instagram';
+import { negocio } from '../data/negocio';
+import { textos } from '../data/textos';
+
+const { instagram, nombreCorto } = negocio;
+const t = textos.instagram;
+---
+
+<section class="contenedor instagram">
+  <h2 class="oculto">{t.titulo}</h2>
+  <div class="caja">
+    <div class="perfil">
+      <Image src={logo} alt="" width={160} class="logo" />
+      <div class="datos">
+        <h3>{nombreCorto}</h3>
+        <span>{instagram.usuario}</span>
+        <span class="seguidores">{t.seguidores}</span>
+      </div>
+      <a class="boton principal" href={instagram.url}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM17.200 6.800v.01" /></svg>
+        {t.seguir}
+      </a>
+    </div>
+    <div class="publicaciones">
+      <ul>
+        {publicaciones.map(({ foto, texto, enlace }) => (
+          <li><a href={enlace}><Picture src={foto} alt={texto} formats={['avif', 'webp']} widths={[160, 320, 480, 640]} sizes="(max-width: 1000px) 33vw, max(307px, 17.5vw)" /></a></li>
+        ))}
+      </ul>
+      {/* Widget público de Instagram: con permiso, tapa las fotos fijas con las 6 últimas publicaciones */}
+      <iframe data-src={`${instagram.url}embed/`} title={`Instagram: ${instagram.usuario}`} scrolling="no"></iframe>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { conPermiso } from '../scripts/cookies';
+
+  // loading="lazy" lo descargaba ya al abrir la página y frenaba la portada en móviles.
+  const caja = document.querySelector<HTMLElement>('.publicaciones')!;
+  const marco = caja.querySelector('iframe')!;
+  const observador = new IntersectionObserver(([entrada]) => {
+    if (!entrada.isIntersecting) return;
+    observador.disconnect();
+    conPermiso(() => {
+      if (marco.src) return;
+      marco.addEventListener('load', () => (caja.querySelector('ul')!.inert = true), { once: true });
+      marco.src = marco.dataset.src!;
+    });
+  }, { rootMargin: '1500px' });
+  observador.observe(caja);
+</script>
+
+<style>
+  section { padding-block: 88px; }
+  .caja { max-width: max(920px, 52vw); margin-inline: auto; overflow: hidden; border: 1px solid var(--morado-borde); border-radius: 8px; }
+
+  .perfil { display: flex; align-items: center; gap: 20px 28px; padding: 24px 28px; background: var(--morado-suave); border-bottom: 1px solid var(--morado-borde); }
+  .logo { flex: none; width: 96px; height: 96px; padding: 10px; background: var(--fondo); border: 1px solid var(--morado-borde); border-radius: 50%; object-fit: contain; }
+  .datos { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .seguidores { margin-top: 6px; }
+  .boton { gap: 10px; }
+
+  .publicaciones { position: relative; overflow: hidden; container-type: inline-size; }
+  ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; }
+  ul a { display: block; }
+  ul a:focus-visible { outline-offset: -3px; }
+  ul :global(img) { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+  /* Se deja fuera la cabecera del widget (147 px, 158 en ancho): la nuestra va arriba */
+  iframe { --cabecera: 147px; position: absolute; top: calc(var(--cabecera) * -1); left: 0; width: 100%; height: calc(100% + var(--cabecera)); border: 0; }
+  @container (min-width: 481px) { iframe { --cabecera: 158px; } }
+
+  @media (max-width: 720px) {
+    section { padding-block: 64px; }
+    .perfil { flex-wrap: wrap; gap: 16px; padding: 20px; }
+    .logo { width: 72px; height: 72px; padding: 8px; }
+    .boton { width: 100%; }
+  }
+</style>

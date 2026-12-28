@@ -1,0 +1,25 @@
+---
+import Estrellas from './Estrellas.astro';
+import { negocio } from '../data/negocio';
+import { textos } from '../data/textos';
+
+const { nota, opiniones, enlace } = negocio.google;
+const notaTexto = nota.toLocaleString('es-ES', { minimumFractionDigits: 1 });
+---
+
+<a href={enlace} data-valoracion>
+  <strong aria-hidden="true">{notaTexto}</strong>
+  <Estrellas nota={nota} />
+  <span>{opiniones} {textos.valoracion.opiniones}</span>
+</a>
+
+<style>
+  /* Del color del texto que la rodea. --realce: color al pasar el ratón, según el fondo */
+  a {
+    display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 10px;
+    min-height: 46px; padding: 8px 18px; border: 1px solid; border-radius: var(--radio);
+    color: inherit; font-size: var(--t-menor); font-weight: 500; text-decoration: none; transition: color 0.15s ease;
+  }
+  a:hover { color: var(--realce, var(--morado-claro)); }
+  strong { font-weight: 600; }
+</style>

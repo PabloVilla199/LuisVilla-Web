@@ -1,0 +1,115 @@
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('../fonts/hanken-grotesk-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --morado: #773987;
+  --morado-hover: #5e2c6b;
+  --morado-suave: #f3edf4;
+  --morado-borde: #c9b2cf;
+  /* El morado de la marca, aclarado para leerse sobre fotos oscuras */
+  --morado-claro: #e4b4f1;
+  --texto: #1d1d1f;
+  --texto-2: #6e6e73;
+  --fondo: #ffffff;
+  --fondo-2: #f5f5f7;
+  --borde: #e3e3e6;
+  --radio: 6px;
+  /* Alto de la barra fija del móvil */
+  --barra: 60px;
+
+  /* Tamaños de letra: no usar otros. Crecen un poco en pantallas grandes. */
+  --t-portada: clamp(42px, 5.2vw, 104px);
+  --t-seccion: clamp(32px, 3.4vw, 60px);
+  --t-subtitulo: clamp(24px, 1.5vw, 32px);
+  --t-nombre: clamp(19px, 1.2vw, 25px);
+  --t-texto: clamp(17px, 1vw, 22px);
+  --t-menor: clamp(15px, 0.9vw, 19px);
+
+  /* Margen lateral de la página */
+  --margen: clamp(40px, 4vw, 120px);
+
+  --fuente: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --fuente-titulos: 'Hanken Grotesk', var(--fuente);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-family: var(--fuente);
+  font-size: var(--t-texto);
+  line-height: 1.55;
+}
+
+h1, h2, h3, p, ul, dl, dd { margin: 0; }
+ul { padding: 0; list-style: none; }
+img { display: block; max-width: 100%; }
+
+h1, h2, h3 {
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h1 { font-size: var(--t-portada); line-height: 1; }
+h2 { font-size: var(--t-seccion); line-height: 1.05; }
+h3 { font-size: var(--t-subtitulo); line-height: 1.2; }
+.nombre { font-family: var(--fuente); font-size: var(--t-nombre); font-weight: 600; line-height: 1.4; letter-spacing: 0; }
+
+a { color: var(--texto); }
+a:hover { color: var(--morado); }
+:focus-visible { outline: 3px solid var(--morado); outline-offset: 3px; border-radius: 2px; }
+
+.contenedor { max-width: 2400px; margin-inline: auto; padding-inline: var(--margen); }
+.etiqueta { font-size: var(--t-menor); font-weight: 600; color: var(--morado); }
+.alterna { background: var(--fondo-2); border-block: 1px solid var(--borde); }
+.foto { width: 100%; height: auto; object-fit: cover; border: 1px solid var(--borde); border-radius: 8px; background: var(--fondo-2); }
+.botones { display: flex; flex-wrap: wrap; gap: 16px; }
+
+.boton {
+  display: inline-flex;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid var(--texto);
+  border-radius: var(--radio);
+  font-size: var(--t-menor);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+.boton:hover { background: var(--fondo-2); color: var(--texto); }
+.boton:focus-visible { border-radius: var(--radio); }
+.boton.principal { background: var(--morado); border-color: transparent; color: #fff; font-weight: 600; }
+.boton.principal:hover { background: var(--morado-hover); color: #fff; }
+
+/* Contenido de otras empresas: oculto hasta tener permiso */
+html:not([data-cookies='si']) iframe { display: none !important; }
+
+/* Solo para lectores de pantalla */
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.saltar { position: absolute; left: 16px; top: -100px; z-index: 10; padding: 12px 16px; background: var(--fondo); }
+.saltar:focus { top: 16px; }
+
+@media (max-width: 720px) {
+  :root { --margen: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .boton { transition: none; }
+}

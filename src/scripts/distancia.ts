@@ -1,0 +1,9 @@
+type Lugar = [longitud: number, latitud: number];
+
+/** Metros en línea recta entre dos puntos. */
+export function metros([lon1, lat1]: Lugar, [lon2, lat2]: Lugar) {
+  const rad = Math.PI / 180;
+  const a = Math.sin(((lat2 - lat1) * rad) / 2) ** 2
+    + Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(((lon2 - lon1) * rad) / 2) ** 2;
+  return 2 * 6371000 * Math.asin(Math.sqrt(a));
+}

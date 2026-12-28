@@ -1,0 +1,68 @@
+---
+import { Picture } from 'astro:assets';
+import Boton from './Boton.astro';
+import foto from '../assets/sillones.jpg';
+import { negocio } from '../data/negocio';
+import { horario, hora } from '../data/horario';
+import { textos } from '../data/textos';
+
+const { direccion, telefono } = negocio;
+const t = textos.final;
+---
+
+<section>
+  <Picture src={foto} alt="" formats={['avif', 'webp']} widths={[800, 1280, 1920]} sizes="(max-width: 720px) 1400px, 100vw" />
+  <div class="velo">
+    <div class="contenedor fila">
+      <div class="llamada">
+        <h2>{t.titulo}</h2>
+        <div class="botones">
+          <Boton href={negocio.reservas} principal>{textos.reservar}</Boton>
+          <Boton href={telefono.enlace}>{telefono.texto}</Boton>
+        </div>
+      </div>
+      <dl>
+        {/* scripts/hoy.ts marca el día de hoy; los demás no se ven */}
+        {horario.map(({ dias, horas }) => (
+          <div class="dia" data-dias={dias.join(' ')}>
+            <dt>{t.hoy}</dt>
+            <dd>{horas.length ? horas.map(([abre, cierra]) => `${hora(abre)}–${hora(cierra)}`).join(' · ') : textos.horario.cerrado}</dd>
+            <dd class="festivo">{textos.horario.cerrado}</dd>
+          </div>
+        ))}
+        <div><dt>{t.donde}</dt><dd><a href={direccion.mapa}>{direccion.calle}</a></dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/hoy';
+</script>
+
+<style>
+  /* Como la portada: foto del local con un velo oscuro liso */
+  section { position: relative; background: var(--texto); color: #fff; }
+  section :global(img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .velo { position: relative; background: rgb(0 0 0 / 0.5); }
+  .fila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 48px clamp(32px, 3vw, 64px); padding-block: clamp(96px, 9vw, 176px); }
+  .llamada { grid-column: 1 / 3; display: flex; flex-direction: column; gap: 32px; }
+  h2 { max-width: 11em; }
+  .botones :global(.boton:not(.principal)) { border-color: #fff; color: #fff; }
+  .botones :global(.boton:not(.principal):hover) { background: #fff; color: var(--texto); }
+  .botones :global(.boton:focus-visible), a:focus-visible { outline-color: #fff; }
+
+  dl > div { padding: 20px 0; border-top: 1px solid rgb(255 255 255 / 0.35); }
+  .dia:not([aria-current]), .dia:not([data-festivo]) .festivo, .dia[data-festivo] dd:not(.festivo) { display: none; }
+  dt { color: var(--morado-claro); font-size: var(--t-menor); font-weight: 600; }
+  dd { font-size: var(--t-subtitulo); font-weight: 600; line-height: 1.35; }
+  a { display: inline-block; color: inherit; text-decoration: none; }
+  a:hover { color: var(--morado-claro); }
+
+  @media (max-width: 720px) {
+    .fila { grid-template-columns: minmax(0, 1fr); padding-block: 72px; }
+    .llamada { grid-column: 1; }
+    dd { font-size: var(--t-nombre); }
+    a { min-height: 44px; }
+  }
+</style>

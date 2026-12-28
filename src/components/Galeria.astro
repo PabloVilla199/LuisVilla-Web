@@ -1,0 +1,163 @@
+---
+import { textos } from '../data/textos';
+
+/** Galería deslizable. Dentro van elementos con clase "vista"; todos menos el primero, con inert. */
+interface Props {
+  nombre: string;
+  /** Nombre de cada vista, en orden. */
+  vistas: string[];
+  /** Para la portada: ocupa toda la pantalla, con las flechas y los puntos encima de las fotos. */
+  portada?: boolean;
+}
+const { nombre, vistas, portada = false } = Astro.props;
+const t = textos.galeria;
+---
+
+<div class:list={['galeria', { portada }]} role="group" aria-label={nombre}>
+  <button class="flecha" type="button" data-paso="-1" aria-label={t.anterior}>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4l-8 8 8 8" /></svg>
+  </button>
+  <div class="pista"><slot /></div>
+  <button class="flecha" type="button" data-paso="1" aria-label={t.siguiente}>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4l8 8-8 8" /></svg>
+  </button>
+  <div class="puntos">
+    {vistas.map((vista, i) => (
+      <button type="button" data-ir={i} aria-label={vista} aria-current={i === 0 ? 'true' : undefined}></button>
+    ))}
+    <button class="pausa" type="button" aria-label={t.pausar} data-seguir={t.seguir}>
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path class="en-marcha" d="M3 2h3.500v12H3zM9.500 2H13v12H9.500z" /><path class="parado" d="M4 2l10 6-10 6z" /></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  import { conPermiso, permitido } from '../scripts/cookies';
+
+  const CADA = 10_000;
+
+  document.querySelectorAll<HTMLElement>('.galeria').forEach((galeria) => {
+    const pista = galeria.querySelector<HTMLElement>('.pista')!;
+    const vistas = [...pista.querySelectorAll<HTMLElement>('.vista')];
+    const flechas = [...galeria.querySelectorAll<HTMLButtonElement>('[data-paso]')];
+    const puntos = [...galeria.querySelectorAll<HTMLButtonElement>('[data-ir]')];
+    let actual = 0;
+
+    function activar(n: number) {
+      actual = n;
+      vistas.forEach((vista, i) => (vista.inert = i !== n));
+      puntos.forEach((p, i) => (i === n ? p.setAttribute('aria-current', 'true') : p.removeAttribute('aria-current')));
+    }
+
+    const cargarFotos = () => galeria.querySelectorAll('img').forEach((img) => (img.loading = 'eager'));
+    // Mapas y fotos se cargan un poco antes de llegar a la galería, para que ya estén al deslizar.
+    const cerca = new IntersectionObserver(([entrada]) => {
+      if (!entrada.isIntersecting) return;
+      cerca.disconnect();
+      conPermiso(() => galeria.querySelectorAll('iframe').forEach((marco) => (marco.src ||= marco.dataset.src!)));
+      // En la portada, primero la foto que se ve; las demás, cuando ya ha cargado la página
+      if (document.readyState === 'complete') cargarFotos();
+      else addEventListener('load', cargarFotos, { once: true });
+    }, { rootMargin: '1000px' });
+    cerca.observe(galeria);
+
+    // Da la vuelta: de la última se pasa a la primera
+    const ir = (n: number) => pista.scrollTo({ left: ((n + vistas.length) % vistas.length) * pista.clientWidth });
+    flechas.forEach((b) => b.addEventListener('click', () => ir(actual + Number(b.dataset.paso))));
+    puntos.forEach((p, i) => p.addEventListener('click', () => ir(i)));
+
+    // La vista activa sale de la posición. Si el ancho acaba de cambiar (giro del móvil, ventana),
+    // la posición aún es la de antes: se espera a recolocar la galería en la misma vista.
+    let ancho = pista.clientWidth;
+    pista.addEventListener('scroll', () => {
+      if (pista.clientWidth !== ancho) return;
+      const n = Math.round(pista.scrollLeft / ancho);
+      if (n !== actual && vistas[n]) activar(n);
+    }, { passive: true });
+    new ResizeObserver(() => {
+      if (pista.clientWidth === ancho) return;
+      ancho = pista.clientWidth;
+      pista.scrollTo({ left: actual * ancho, behavior: 'instant' });
+    }).observe(pista);
+
+    // Pasa sola cada 10 segundos (de golpe, sin deslizar, si el equipo tiene las animaciones quitadas). Espera si no se ve, si se está usando con el teclado o si se toca el mapa.
+    const pausa = galeria.querySelector<HTMLButtonElement>('.pausa')!;
+    const [textoPausar, textoSeguir] = [pausa.ariaLabel!, pausa.dataset.seguir!];
+    const esPortada = galeria.classList.contains('portada');
+    const conMapas = !!galeria.querySelector('iframe');
+    const conRaton = matchMedia('(hover: hover)').matches;
+    let parada = false;
+    let visible = false;
+    let reloj = 0;
+
+    const enUso = () => !!galeria.querySelector('iframe:focus, :focus-visible') || (conRaton && !esPortada && galeria.matches(':hover'));
+    const arrancar = () => {
+      clearInterval(reloj);
+      galeria.toggleAttribute('data-parada', parada);
+      pausa.ariaLabel = parada ? textoSeguir : textoPausar;
+      if (parada || !visible) return;
+      reloj = window.setInterval(() => {
+        // Sin permiso, en lugar de los mapas solo hay un aviso: se queda en la foto
+        if (document.hidden || enUso() || (conMapas && !permitido())) return;
+        ir(actual + 1);
+      }, CADA);
+    };
+    pausa.addEventListener('click', () => { parada = !parada; arrancar(); });
+    // Tras moverla a mano, la cuenta empieza de nuevo
+    [...flechas, ...puntos].forEach((b) => b.addEventListener('click', arrancar));
+    pista.addEventListener('pointerdown', arrancar, { passive: true });
+    new IntersectionObserver(([entrada]) => { visible = entrada.isIntersecting; arrancar(); }, { threshold: 0.4 }).observe(galeria);
+  });
+</script>
+
+<style>
+  /* Las flechas ocupan parte del margen de la tarjeta para no encoger la imagen */
+  .galeria { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; margin: 0 -28px; }
+  .pista {
+    display: flex; aspect-ratio: 16 / 9; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none;
+    background: var(--fondo-2); border: 1px solid var(--borde); border-radius: var(--radio);
+  }
+  .pista::-webkit-scrollbar { display: none; }
+  .pista :global(.vista) { flex: 0 0 100%; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+  .pista :global(img), .pista :global(iframe) { display: block; width: 100%; height: 100%; border: 0; object-fit: cover; }
+
+  button { padding: 0; border: 0; background: none; color: var(--morado); cursor: pointer; }
+  .flecha { display: grid; place-items: center; width: 100%; height: 88px; }
+  .flecha:hover { color: var(--morado-hover); }
+  .puntos { grid-column: 1 / -1; display: flex; justify-content: center; }
+  .puntos button { display: grid; place-items: center; width: 32px; height: 44px; }
+  .puntos [data-ir]::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--texto-2); }
+  .puntos [aria-current]::before { width: 12px; height: 12px; background: var(--morado); }
+  .puntos .pausa { width: 44px; color: var(--texto-2); }
+  .puntos .pausa:hover { color: var(--morado); }
+  .parado, [data-parada] .en-marcha { display: none; }
+  [data-parada] .parado { display: inline; }
+
+  @media (max-width: 720px) {
+    .galeria { grid-template-columns: 32px minmax(0, 1fr) 32px; margin-inline: -19px; }
+    .pista { aspect-ratio: 5 / 4; }
+    .pista :global(img) { object-position: var(--foco, 50%) 50%; }
+  }
+
+  .portada { position: relative; display: block; height: 100%; margin: 0; }
+  .portada .pista { height: 100%; aspect-ratio: auto; background: var(--texto); border: 0; border-radius: 0; }
+  .portada .flecha {
+    position: absolute; top: calc(50% - 24px); left: 24px; z-index: 2; width: 48px; height: 48px;
+    border-radius: 50%; background: rgb(0 0 0 / 0.55); color: #fff;
+  }
+  .portada .flecha[data-paso='1'] { left: auto; right: 24px; }
+  .portada .flecha:hover { background: #000; }
+  .portada .puntos { position: absolute; inset: auto 0 12px; z-index: 2; pointer-events: none; }
+  .portada .puntos button { pointer-events: auto; }
+  .portada .puntos [data-ir]::before { background: rgb(255 255 255 / 0.6); }
+  .portada .puntos [aria-current]::before { background: #fff; }
+  .portada .puntos .pausa { color: #fff; }
+  .portada button:focus-visible { outline-color: #fff; }
+  /* En el móvil las flechas bajan junto a los puntos para no tapar el texto */
+  @media (max-width: 720px) {
+    .portada .flecha { top: auto; bottom: 12px; left: calc(50% - 122px); height: 44px; width: 44px; }
+    .portada .flecha[data-paso='1'] { right: calc(50% - 122px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .pista { scroll-behavior: auto; } }
+</style>

@@ -1,0 +1,23 @@
+---
+import { textos } from '../data/textos';
+
+/** Lo que se ve en lugar del mapa mientras no se aceptan las cookies. */
+interface Props {
+  texto: string;
+  enlace: string;
+  textoEnlace: string;
+}
+const { texto, enlace, textoEnlace } = Astro.props;
+---
+
+<div class="sin-permiso">
+  <p>{texto}</p>
+  <button class="boton" type="button" data-cookies-elegir="si">{textos.cookies.aceptarCookies}</button>
+  <a href={enlace}>{textoEnlace}</a>
+</div>
+
+<style>
+  .sin-permiso { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; padding: 12px; background: var(--fondo-2); font-size: var(--t-menor); text-align: center; }
+  :global([data-cookies='si']) .sin-permiso { display: none; }
+  a { display: inline-flex; align-items: center; min-height: 44px; }
+</style>

@@ -1,0 +1,34 @@
+---
+import { negocio } from '../data/negocio';
+import { textos } from '../data/textos';
+
+const t = textos.barra;
+---
+
+<nav class="barra" aria-label={t.nombre}>
+  <a class="reservar" href={negocio.reservas}>{t.reservar}</a>
+  <a href={negocio.telefono.enlace}>{t.llamar}</a>
+  <a href={negocio.direccion.ruta}>{t.llegar}</a>
+</nav>
+
+<style>
+  .barra { display: none; }
+
+  @media (max-width: 720px) {
+    .barra {
+      position: fixed; inset: auto 0 0; z-index: 10;
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: var(--barra);
+      background: var(--fondo); border-top: 1px solid var(--borde);
+    }
+    /* El aviso de cookies ocupa el mismo sitio: mientras se ve, la barra espera */
+    :global([data-cookies='pendiente']) .barra, :global([data-aviso]) .barra { display: none; }
+    a { display: grid; place-items: center; font-size: var(--t-menor); font-weight: 600; text-decoration: none; }
+    a + a { border-left: 1px solid var(--borde); }
+    a:focus-visible { outline-offset: -4px; }
+    .reservar, .reservar:hover { background: var(--morado); color: #fff; }
+    .reservar:focus-visible { outline-color: #fff; }
+    /* Hueco al final de la página para que no tape el pie */
+    :global(body) { padding-bottom: var(--barra); }
+    :global(html) { scroll-padding-bottom: calc(var(--barra) + 12px); }
+  }
+</style>

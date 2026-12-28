@@ -1,0 +1,89 @@
+---
+import { Picture } from 'astro:assets';
+import Icono from './Icono.astro';
+import certificado from '../assets/certificado.jpg';
+import { equipo } from '../data/equipo';
+import { textos } from '../data/textos';
+
+const t = textos.nosotros;
+---
+
+<section id="nosotros" class="contenedor">
+  <div class="intro">
+    <h2>{t.titulo}</h2>
+    <div class="texto">{t.parrafos.map((p) => <p>{p}</p>)}</div>
+  </div>
+
+  <div class="bloques">
+    {t.bloques.map(({ icono, titulo, texto }) => (
+      <div class="intro">
+        <h3 class="con-icono"><Icono nombre={icono} />{titulo}</h3>
+        <div class="texto">{texto.map((p) => <p>{p}</p>)}</div>
+      </div>
+    ))}
+  </div>
+
+  <div>
+    <h3>{t.equipo}</h3>
+    <ul class="equipo">
+      {equipo.map(({ nombre, foto, texto }) => (
+        <li>
+          <Picture
+            src={foto} alt={`${nombre} trabajando en la barbería`} class="foto"
+            formats={['avif', 'webp']} widths={[320, 480, 600]}
+            sizes="(max-width: 720px) calc(100vw - 40px), 30vw"
+          />
+          <h4 class="nombre">{nombre}</h4>
+          {texto.map((p) => <p>{p}</p>)}
+        </li>
+      ))}
+    </ul>
+  </div>
+
+  <div class="escoger">
+    <div>
+      <h3>{t.motivosTitulo}</h3>
+      <ul class="motivos">{t.motivos.map((m) => <li>{m}</li>)}</ul>
+    </div>
+    <Picture
+      src={certificado} alt={t.motivosFoto} class="foto"
+      formats={['avif', 'webp']} widths={[400, 640, 870]} sizes="(max-width: 720px) calc(100vw - 40px), 46vw"
+    />
+  </div>
+</section>
+
+<style>
+  section { display: flex; flex-direction: column; gap: 72px; padding-block: 96px; }
+  /* Todo va en las mismas tres columnas */
+  .intro, .equipo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(32px, 3vw, 64px); }
+  .texto { grid-column: 2 / 4; display: flex; flex-direction: column; gap: 12px; }
+  h2 + .texto p:first-child { font-size: var(--t-nombre); }
+
+  h4 { margin: 20px 0 8px; }
+
+  .bloques .intro { padding-block: 32px; border-top: 1px solid var(--borde); }
+  .bloques .intro:last-child { border-bottom: 1px solid var(--borde); }
+
+  .equipo { margin-top: 28px; }
+  .equipo :global(.foto) { aspect-ratio: 1; }
+  .equipo p + p { margin-top: 12px; }
+
+  .con-icono { display: flex; align-items: center; gap: 20px; align-self: start; }
+
+  /* La lista a la izquierda y la foto a la derecha, con el mismo alto */
+  .escoger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px clamp(32px, 4vw, 88px); }
+  .escoger > :global(picture) { position: relative; }
+  .escoger :global(.foto) { position: absolute; inset: 0; height: 100%; object-position: 50% 30%; }
+  .motivos { margin-top: 20px; }
+  .motivos li { padding-block: 14px; border-top: 1px solid var(--borde); }
+
+  @media (max-width: 720px) {
+    section { gap: 56px; padding-block: 64px; }
+    .intro, .equipo { grid-template-columns: minmax(0, 1fr); }
+    .bloques .intro { gap: 12px; padding-block: 24px; }
+    .escoger { grid-template-columns: minmax(0, 1fr); }
+    .escoger :global(.foto) { position: static; height: auto; }
+    .texto { grid-column: 1; }
+    .equipo { gap: 44px; }
+  }
+</style>

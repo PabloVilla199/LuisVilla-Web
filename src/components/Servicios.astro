@@ -1,0 +1,47 @@
+---
+import { textos } from '../data/textos';
+import { servicios, precioPendiente } from '../data/servicios';
+
+const t = textos.servicios;
+---
+
+<section id="servicios" class="alterna">
+  <div class="contenedor fila">
+    <div class="intro">
+      <h2>{t.titulo}</h2>
+      <p>{t.texto}</p>
+    </div>
+    <div class="lista">
+      <ul>
+        {servicios.map(({ nombre, precio }) => (
+          <li>
+            <h3 class="nombre">{nombre}</h3>
+            <span class="precio">{precio || precioPendiente}</span>
+          </li>
+        ))}
+      </ul>
+      <p class="fidelidad">{t.fidelidad}</p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .fila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(32px, 3vw, 64px); padding-block: 88px; }
+  .intro { display: flex; flex-direction: column; gap: 20px; }
+  .intro p:last-child { max-width: 24em; }
+  .lista { grid-column: 2 / 4; }
+  ul { display: flex; flex-direction: column; gap: 8px; }
+  li {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    min-height: 60px; padding: 12px 24px;
+    background: var(--fondo); border: 1px solid var(--borde); border-radius: var(--radio);
+  }
+  .precio { white-space: nowrap; }
+  .fidelidad { margin-top: 20px; }
+
+  @media (max-width: 720px) {
+    .fila { grid-template-columns: minmax(0, 1fr); gap: 36px; padding-block: 64px; }
+    .lista { grid-column: 1; }
+    li { gap: 16px; padding: 12px 20px; }
+  }
+</style>

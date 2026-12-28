@@ -1,0 +1,79 @@
+---
+import { Picture } from 'astro:assets';
+import interior from '../assets/interior.jpg';
+import sala from '../assets/sala.jpg';
+import neon from '../assets/neon.jpg';
+import Boton from './Boton.astro';
+import Estado from './Estado.astro';
+import Galeria from './Galeria.astro';
+import Valoracion from './Valoracion.astro';
+import { negocio } from '../data/negocio';
+import { textos } from '../data/textos';
+
+const t = textos.hero;
+// Qué parte de la foto se ve: foco en el móvil, focoAncho en ordenador. En la del neón, para que el letrero no pise el título
+const fotos = [
+  { src: interior, alt: t.fotos.sillones, foco: '35%' },
+  { src: sala, alt: t.fotos.sala, foco: '60%' },
+  { src: neon, alt: t.fotos.neon, foco: '14%', focoAncho: '28%' },
+];
+---
+
+<section id="inicio">
+  <div class="capa">
+    <div class="texto">
+      <p class="etiqueta">{t.etiqueta}</p>
+      <h1>{negocio.nombre}</h1>
+      <p class="subtitulo">{t.subtitulo}</p>
+      <div class="botones">
+        <Boton href={negocio.reservas} principal>{textos.reservar}</Boton>
+        <Boton href={negocio.telefono.enlace}>{negocio.telefono.texto}</Boton>
+      </div>
+      <Estado />
+    </div>
+    <Valoracion />
+  </div>
+  <Galeria nombre={t.galeria} vistas={fotos.map(({ alt }) => alt)} portada>
+    {fotos.map(({ src, alt, foco, focoAncho = '50%' }, i) => (
+      <div class="vista" style={`--foco: ${foco}; --foco-ancho: ${focoAncho}`} inert={i > 0}>
+        {/* El velo oscuro tapa la compresión: con menos calidad pesan la mitad */}
+        <Picture
+          quality={32} src={src} alt={alt} formats={['avif', 'webp']} widths={[800, 1200, 1920]}
+          sizes="(max-width: 720px) 820px, 100vw"
+          loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'low'}
+        />
+      </div>
+    ))}
+  </Galeria>
+</section>
+
+<style>
+  /* El texto va encima de las fotos, sobre un velo oscuro liso para que se lea */
+  section { display: grid; grid-template: 100% / 100%; height: clamp(560px, 100svh - 130px, max(560px, 45vw)); background: var(--texto); }
+  section > :global(*) { grid-area: 1 / 1; min-width: 0; }
+  .capa {
+    z-index: 1; pointer-events: none;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px max(88px, var(--margen)) 68px;
+    background: rgb(0 0 0 / 0.66); color: #fff; text-align: center;
+  }
+  .texto { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
+  .etiqueta { margin-bottom: 16px; color: var(--morado-claro); font-size: var(--t-nombre); }
+  .capa p { text-wrap: balance; }
+  .botones { justify-content: center; margin-top: 8px; }
+  .capa :global(a) { pointer-events: auto; }
+  .capa :global(a:focus-visible) { outline-color: #fff; }
+  .capa :global(.boton:not(.principal)) { border-color: #fff; }
+  .capa :global(.boton:not(.principal):not(:hover)) { color: #fff; }
+
+  @media (min-width: 721px) { .vista :global(img) { object-position: var(--foco-ancho) 50%; } }
+  @media (max-width: 720px) {
+    section { height: clamp(600px, 100svh - 68px - var(--barra), 720px); }
+    .capa { padding-inline: var(--margen); }
+    .texto { gap: 20px; }
+    .etiqueta { margin-bottom: 8px; }
+    /* Siempre en dos líneas: en algunos móviles cabía justo en una y saltaba al cargar la letra */
+    h1 { max-width: 8em; }
+    .botones { gap: 12px; }
+  }
+</style>

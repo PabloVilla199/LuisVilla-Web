@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import Boton from '../components/Boton.astro';
+import { negocio } from '../data/negocio';
+import { textos } from '../data/textos';
+import { ruta } from '../scripts/ruta';
+
+const t = textos.noEncontrada;
+---
+
+<Base titulo={`${t.titulo} · ${negocio.nombre}`} oculta>
+  <section class="contenedor">
+    <h1>{t.titulo}</h1>
+    <p>{t.texto}</p>
+    <div class="botones">
+      <Boton href={ruta('/')} principal>{t.volver}</Boton>
+      <Boton href={negocio.reservas}>{textos.reservar}</Boton>
+    </div>
+  </section>
+</Base>
+
+<style>
+  section { display: flex; flex-direction: column; align-items: flex-start; gap: 28px; padding-block: clamp(96px, 12vw, 200px); }
+  h1 { font-size: var(--t-seccion); }
+</style>

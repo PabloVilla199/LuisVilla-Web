@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import Documento from '../components/Documento.astro';
+import { Content } from '../data/condiciones-generales.md';
+import { negocio } from '../data/negocio';
+import { textos } from '../data/textos';
+---
+
+<Base
+  titulo={`${textos.pie.condiciones} · ${negocio.nombre}`}
+  descripcion={`Aviso legal, condiciones de uso y política de privacidad de ${negocio.nombre}.`}
+>
+  <Documento titulo={textos.pie.condiciones}>
+    <Content />
+  </Documento>
+</Base>

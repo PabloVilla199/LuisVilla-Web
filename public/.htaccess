@@ -1,0 +1,33 @@
+# Configuración para el alojamiento de IONOS (Apache).
+Options -Indexes
+ErrorDocument 404 /404.html
+
+<IfModule mod_alias.c>
+  # Direcciones de la web anterior que siguen en Google: cada una, a lo que la sustituye.
+  # Las que no tienen equivalente (artículos del blog, etiquetas) dan "no existe", que es lo que pide Google.
+  RedirectMatch 301 ^/(tienda|products|producto|categoria-producto|etiqueta-producto|como-comprar|carrito-compra|checkout|my-account)(/.*)?$ https://luisvilla.es/#productos
+  RedirectMatch 301 ^/(servicios|services)(/.*)?$ https://luisvilla.es/#servicios
+  RedirectMatch 301 ^/(sobre-nosotros|team)(/.*)?$ https://luisvilla.es/#nosotros
+  RedirectMatch 301 ^/contactar/?$ https://luisvilla.es/#horario
+  RedirectMatch 301 ^/(reservar|reservar-2|reserva-desactivada)/?$ https://cita.luisvilla.es/
+  RedirectMatch 301 ^/(wp-sitemap.*|sitemap_index)\.xml$ https://luisvilla.es/sitemap.xml
+</IfModule>
+
+<IfModule mod_headers.c>
+  # Seguridad. Si se añade contenido de otra empresa, hay que permitirlo en Content-Security-Policy.
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://tiles.openfreemap.org; worker-src 'self' blob:; frame-src https://www.google.com https://www.instagram.com; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'self'; upgrade-insecure-requests"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), usb=()"
+
+  # Los archivos de _astro cambian de nombre al cambiar: se pueden guardar un año
+  <FilesMatch "\.(avif|webp|woff2|js|css|jpg)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/css application/javascript text/javascript application/xml image/svg+xml
+</IfModule>

@@ -1,0 +1,144 @@
+---
+import { Image } from 'astro:assets';
+import Boton from './Boton.astro';
+import logo from '../assets/logo.png';
+import { negocio } from '../data/negocio';
+import { modos, puntos, rutaA } from '../data/transporte';
+import { textos } from '../data/textos';
+import { metros } from '../scripts/distancia';
+
+const { direccion, geo } = negocio;
+const t = textos.llegar;
+const u = textos.ubicacion;
+const lejos = (lugar: [number, number]) => `a ${Math.round(metros([geo.lon, geo.lat], lugar) / 10) * 10} m`;
+---
+
+<section id="como-llegar" class="contenedor">
+  <h2 class="oculto">{t.titulo}</h2>
+  <div class="marco">
+    <div class="mapa">
+      <div class="lienzo"></div>
+      {/* Se ve mientras carga el mapa y se queda si falla */}
+      <div class="respaldo">
+        <p class="nombre">{direccion.calle}</p>
+        <p>{direccion.cp} {direccion.ciudad} · {direccion.referencia}</p>
+        <Boton href={direccion.ruta}>{u.llevame}<span class="oculto"> {u.llevameDetalle}</span></Boton>
+      </div>
+      <template>
+        <a class="marca" href={direccion.ruta}><Image src={logo} alt={`${u.llevame} ${u.llevameDetalle}`} width={110} height={33} densities={[1, 2]} /></a>
+      </template>
+    </div>
+
+    <div class="panel">
+      <fieldset>
+        <legend class="oculto">{t.selector}</legend>
+        {modos.map((modo, i) => (
+          <label><input type="radio" name="modo" value={modo} checked={i === 0} />{t.modos[modo]}</label>
+        ))}
+      </fieldset>
+      {modos.map((modo) => (
+        <ol data-modo={modo}>
+          {puntos(modo).map(({ nombre, detalle, lineas, lugar }) => (
+            <li><a href={rutaA(modo, lugar)}>
+              <div>
+                <strong>{nombre}</strong>
+                {lineas && <span class="lineas"><span class="oculto">{t.lineas}</span>{lineas.map((linea) => <b>{linea}</b>)}</span>}
+                {detalle && <span>{detalle}</span>}
+              </div>
+              <span class="lejos">{lejos(lugar)}</span>
+              <span class="oculto">{t.abrir}</span>
+            </a></li>
+          ))}
+        </ol>
+      ))}
+    </div>
+  </div>
+</section>
+
+<script>
+  import type { Modo } from '../data/transporte';
+
+  const seccion = document.querySelector<HTMLElement>('#como-llegar')!;
+  const mapa = seccion.querySelector<HTMLElement>('.mapa')!;
+  const elegido = () => seccion.querySelector<HTMLInputElement>('[name="modo"]:checked')!.value as Modo;
+
+  // El mapa se pide un poco antes de llegar. Si no carga, se queda la dirección con el botón «Llévame».
+  const cerca = new IntersectionObserver(async ([entrada]) => {
+    if (!entrada.isIntersecting) return;
+    cerca.disconnect();
+    try {
+      const { crearMapa } = await import('../scripts/mapa');
+      const marca = mapa.querySelector('template')!.content.firstElementChild!.cloneNode(true) as HTMLElement;
+      const mostrar = await crearMapa(mapa.querySelector<HTMLElement>('.lienzo')!, marca, elegido());
+      mostrar(elegido());
+      mapa.dataset.listo = '';
+      seccion.addEventListener('change', () => mostrar(elegido()));
+    } catch {
+      mapa.querySelector('.lienzo')!.remove();
+    }
+  }, { rootMargin: '500px' });
+  cerca.observe(mapa);
+</script>
+
+<style>
+  section { padding-block: 88px; }
+  .marco { position: relative; }
+  .mapa { position: relative; height: clamp(680px, 42vw, 900px); overflow: hidden; background: var(--fondo-2); border: 1px solid var(--borde); border-radius: 8px; }
+  .lienzo { position: absolute; inset: 0; font: inherit; }
+  .respaldo { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 80px 20px 20px 400px; background: var(--fondo-2); text-align: center; }
+  .respaldo :global(.boton) { margin-top: 12px; background: var(--fondo); }
+  [data-listo] .respaldo { display: none; }
+
+  /* Botones y lista, arriba a la izquierda sobre el mapa. mapa.ts deja libre este ancho. */
+  .panel { position: absolute; top: 20px; left: 20px; z-index: 4; width: 360px; background: var(--fondo); border: 1px solid var(--morado); border-radius: var(--radio); }
+  fieldset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; border: 0; }
+  label { position: relative; display: grid; place-items: center; min-height: 48px; color: var(--morado); font-size: var(--t-menor); font-weight: 600; cursor: pointer; }
+  label + label { border-left: 1px solid var(--morado); }
+  input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+  label:hover { background: var(--morado-suave); }
+  label:has(:checked) { background: var(--morado); color: #fff; }
+  label:has(:focus-visible) { z-index: 1; outline: 3px solid var(--morado); outline-offset: 3px; }
+
+  ol { display: none; counter-reset: punto; margin: 0; padding: 4px 16px; border-top: 1px solid var(--morado); list-style: none; }
+  section:has([value='bus']:checked) [data-modo='bus'],
+  section:has([value='parking']:checked) [data-modo='parking'],
+  section:has([value='bici']:checked) [data-modo='bici'] { display: block; }
+  li { counter-increment: punto; }
+  li a { position: relative; display: flex; gap: 12px; padding-block: 11px; font-size: var(--t-menor); line-height: 1.4; text-decoration: none; }
+  li a:hover strong { color: var(--morado); text-decoration: underline; }
+  li a:hover::before, .mapa :global(.punto:hover) { background: var(--morado-hover); }
+  li + li { border-top: 1px solid var(--borde); }
+  li a::before { content: counter(punto); }
+  li a::before, .mapa :global(.punto) {
+    flex: none; display: grid; place-items: center; width: 28px; height: 28px;
+    border-radius: 50%; background: var(--morado); color: #fff; font-size: 15px; font-weight: 600; line-height: 1; text-decoration: none;
+  }
+  li a > div { flex: 1; min-width: 0; }
+  li strong, li div > span:not(.lineas) { display: block; }
+  li strong { font-weight: 600; }
+  li span { color: var(--texto-2); }
+  .lejos { flex: none; white-space: nowrap; }
+  .lineas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .lineas b { min-width: 34px; padding: 1px 7px; background: var(--morado-suave); border-radius: 4px; color: var(--morado); font-weight: 600; text-align: center; }
+
+  .mapa :global(.punto) { border: 2px solid #fff; box-sizing: content-box; }
+  /* El logo con una punta que señala el local */
+  .mapa :global(.marca) { z-index: 2; padding: 10px 12px; background: var(--fondo); border: 2px solid var(--morado); border-radius: var(--radio); }
+  .mapa :global(.marca)::after { content: ''; position: absolute; top: 100%; left: calc(50% - 8px); border: 8px solid transparent; border-top-color: var(--morado); border-bottom: 0; }
+  .mapa :global(.maplibregl-ctrl-group button) { width: 44px; height: 44px; }
+  .mapa :global(.maplibregl-ctrl-attrib) { font-size: 12px; }
+
+  /* Sin sitio para la lista encima: los botones siguen sobre el mapa y la lista baja */
+  @media (max-width: 1000px) {
+    .mapa { height: 520px; }
+    .respaldo { padding-left: 20px; }
+    .panel { position: static; width: auto; background: none; border: 0; }
+    fieldset { position: absolute; top: 12px; left: 12px; z-index: 4; width: min(300px, 100% - 24px); background: var(--fondo); border: 1px solid var(--morado); border-radius: var(--radio); }
+    ol { padding: 8px 0 0; border: 0; }
+    .mapa :global(.marca) { padding: 7px 9px; }
+    .mapa :global(.marca img) { width: 84px; height: auto; }
+  }
+  @media (max-width: 720px) {
+    section { padding-block: 64px; }
+  }
+</style>

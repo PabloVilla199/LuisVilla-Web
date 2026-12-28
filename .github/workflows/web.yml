@@ -1,0 +1,58 @@
+# En cada cambio comprueba el código y construye la web. Los de main, además, se publican en la web de pruebas.
+name: Web
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      # Tal como irá a luisvilla.es: se descarga desde la página del CI para subirla a IONOS
+      - run: npm run build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-para-ionos
+          path: dist
+          include-hidden-files: true
+      # La misma web para la dirección de pruebas de GitHub Pages
+      - run: npm run build
+        env:
+          SITIO: https://${{ github.repository_owner }}.github.io
+          BASE: /${{ github.event.repository.name }}
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: dist
+
+  publicar:
+    needs: construir
+    if: github.ref == 'refs/heads/main' && vars.PUBLICAR == 'si'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import Documento from '../components/Documento.astro';
+import { Content } from '../data/cookies.md';
+import { negocio } from '../data/negocio';
+import { textos } from '../data/textos';
+
+const t = textos.cookies;
+---
+
+<Base titulo={`${t.titulo} · ${negocio.nombre}`} descripcion={`Qué contenido de otras empresas usa la web de ${negocio.nombre} y cómo aceptarlo o rechazarlo.`}>
+  <Documento titulo={t.titulo}>
+    <Content />
+    <button class="boton" type="button" data-cookies-cambiar>{t.cambiar}</button>
+  </Documento>
+</Base>

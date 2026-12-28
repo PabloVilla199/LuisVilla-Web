@@ -1,0 +1,57 @@
+---
+import { textos } from '../data/textos';
+
+const t = textos.preguntas;
+---
+
+<section id="preguntas" class="alterna">
+  <div class="contenedor fila">
+    <h2>{t.titulo}</h2>
+    <div class="lista">
+      {/* Al compartir "name", abrir una cierra la anterior */}
+      {t.lista.map(({ pregunta, respuesta }, i) => (
+        <details name="preguntas" open={i === 0}>
+          <summary>
+            <svg width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="14" cy="14" r="13" /><path d="M11.5 8.500l5.500 5.500-5.500 5.500" /></svg>
+            <h3 class="nombre">{pregunta}</h3>
+          </summary>
+          <div class="respuesta"><p>{respuesta}</p></div>
+        </details>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .fila { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px clamp(32px, 3vw, 64px); align-items: start; padding-block: 96px; }
+  .lista { grid-column: 2 / 4; background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; }
+  details + details { border-top: 1px solid var(--borde); }
+  summary { display: flex; align-items: center; gap: 16px; padding: 20px 24px; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  [open] summary { color: var(--morado); }
+  @media (hover: hover) { summary:hover { color: var(--morado); } }
+  h3 { margin: 0; }
+  svg { flex: none; color: var(--morado); transition: rotate 0.35s ease; }
+  [open] svg { rotate: 90deg; }
+
+  /* La respuesta se despliega: su fila crece de 0 a lo que ocupa el texto */
+  details::details-content {
+    display: grid; grid-template-rows: 0fr; opacity: 0;
+    transition: grid-template-rows 0.35s ease, opacity 0.35s ease, content-visibility 0.35s allow-discrete;
+  }
+  details[open]::details-content { grid-template-rows: 1fr; opacity: 1; }
+  .respuesta { min-height: 0; overflow: hidden; }
+  p { max-width: 74ch; padding: 0 24px 24px 68px; }
+
+  @media (max-width: 720px) {
+    .fila { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 64px; }
+    .lista { grid-column: 1; }
+    summary { gap: 12px; padding: 16px; }
+    p { padding: 0 16px 20px; }
+  }
+  /* Con las animaciones quitadas en el equipo, la respuesta aparece sin moverse */
+  @media (prefers-reduced-motion: reduce) {
+    svg { transition: none; }
+    details::details-content { transition: opacity 0.2s ease; }
+  }
+</style>

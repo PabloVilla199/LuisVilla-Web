@@ -1,0 +1,45 @@
+---
+import { textos } from '../data/textos';
+import { ruta } from '../scripts/ruta';
+
+const t = textos.cookies;
+---
+
+<section class="aviso" aria-label={t.titulo} tabindex="-1">
+  <div class="contenedor">
+    <p>{t.aviso} <a href={ruta('/cookies/')}>{t.titulo}</a></p>
+    <div class="botones">
+      <button class="boton" type="button" data-cookies-elegir="no">{t.rechazar}</button>
+      <button class="boton" type="button" data-cookies-elegir="si">{t.aceptar}</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { elegir } from '../scripts/cookies';
+
+  const aviso = document.querySelector<HTMLElement>('.aviso')!;
+  document.addEventListener('click', (e) => {
+    const boton = (e.target as Element).closest<HTMLElement>('[data-cookies-elegir], [data-cookies-cambiar]');
+    if (!boton) return;
+    const valor = boton.dataset.cookiesElegir;
+    if (valor === 'si' || valor === 'no') return elegir(valor);
+    document.documentElement.dataset.aviso = '';
+    aviso.focus();
+  });
+</script>
+
+<style>
+  .aviso { display: none; position: fixed; inset: auto 0 0; z-index: 20; background: var(--fondo); border-top: 1px solid var(--borde); font-size: var(--t-menor); }
+  :global([data-cookies='pendiente']) .aviso, :global([data-aviso]) .aviso { display: block; }
+  .aviso:focus-visible { outline-offset: -3px; }
+  .contenedor { display: flex; align-items: center; justify-content: space-between; gap: 16px 40px; padding-block: 16px; }
+  p { max-width: 760px; }
+  .botones { flex: none; flex-wrap: nowrap; gap: 12px; }
+  .boton { min-width: 120px; }
+
+  @media (max-width: 720px) {
+    .contenedor { flex-direction: column; align-items: stretch; }
+    .boton { flex: 1; }
+  }
+</style>

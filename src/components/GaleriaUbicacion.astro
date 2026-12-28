@@ -1,0 +1,36 @@
+---
+import { Picture } from 'astro:assets';
+import Galeria from './Galeria.astro';
+import SinPermiso from './SinPermiso.astro';
+import foto from '../assets/local.jpg';
+import { negocio } from '../data/negocio';
+import { textos } from '../data/textos';
+
+const { direccion } = negocio;
+const t = textos.ubicacion;
+const llevame = `${t.llevame} ${t.llevameDetalle}`;
+---
+
+<Galeria nombre={t.galeria} vistas={Object.values(t.vistas)}>
+  {/* Pulsar la foto o el mapa abre la ruta en Google Maps, como el botón «Llévame» */}
+  <a class="vista" href={direccion.ruta} style="--foco: 20%">
+    <Picture src={foto} alt={t.alt} formats={['avif', 'webp']} widths={[480, 800, 1200, 1600]} sizes="(max-width: 912px) calc(100vw - 82px), 50vw" />
+    <span class="oculto">{llevame}</span>
+  </a>
+  <div class="vista" inert>
+    <iframe data-src={direccion.mapaIncrustado} title={`${t.vistas.mapa}: ${direccion.calle}`} tabindex="-1"></iframe>
+    <a class="encima" href={direccion.ruta} aria-label={llevame}></a>
+    <SinPermiso texto={textos.cookies.sinMapa} enlace={direccion.mapa} textoEnlace={textos.cookies.abrirMapa} />
+  </div>
+  <div class="vista" inert>
+    <iframe data-src={direccion.streetView} title={`${t.vistas.calle}: ${direccion.calle}`} allowfullscreen></iframe>
+    <SinPermiso texto={textos.cookies.sinMapa} enlace={direccion.mapa} textoEnlace={textos.cookies.abrirMapa} />
+  </div>
+</Galeria>
+
+<style>
+  .vista { position: relative; }
+  a:focus-visible { outline-offset: -4px; }
+  .encima { position: absolute; inset: 0; }
+  :global(html:not([data-cookies='si'])) .encima { display: none; }
+</style>

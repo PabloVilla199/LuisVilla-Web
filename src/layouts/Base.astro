@@ -1,0 +1,116 @@
+---
+import { getImage } from 'astro:assets';
+import '../styles/global.css';
+import fuente from '../fonts/hanken-grotesk-latin-700-normal.woff2?url';
+import interior from '../assets/interior.jpg';
+import Cabecera from '../components/Cabecera.astro';
+import Pie from '../components/Pie.astro';
+import AvisoCookies from '../components/AvisoCookies.astro';
+import BarraMovil from '../components/BarraMovil.astro';
+import { negocio } from '../data/negocio';
+import { cierres, festivosAbiertos, horario } from '../data/horario';
+import { festivos } from '../scripts/festivos';
+import { servicios } from '../data/servicios';
+import { textos } from '../data/textos';
+import { ruta } from '../scripts/ruta';
+
+interface Props {
+  titulo?: string;
+  descripcion?: string;
+  /** Para páginas que no deben salir en buscadores. La web de pruebas no sale entera. */
+  oculta?: boolean;
+}
+const { titulo = textos.seo.titulo, descripcion = textos.seo.descripcion, oculta = import.meta.env.BASE_URL !== '/' } = Astro.props;
+
+const url = new URL(Astro.url.pathname, Astro.site).href;
+const og = await getImage({ src: interior, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const imagen = new URL(og.src, Astro.site).href;
+
+// Los cierres de este año y el que viene, para Google
+const año = new Date().getFullYear();
+const cerrados = [
+  ...[año, año + 1].flatMap((a) => [...festivos(a).keys()]).filter((f) => !festivosAbiertos.includes(f)).map((desde) => ({ desde, hasta: desde })),
+  ...cierres,
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'HairSalon',
+  '@id': `${negocio.web}/#negocio`,
+  name: negocio.nombre,
+  url: negocio.web,
+  description: textos.seo.descripcion,
+  image: imagen,
+  telephone: negocio.telefono.internacional,
+  email: negocio.email,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: negocio.direccion.calle,
+    postalCode: negocio.direccion.cp,
+    addressLocality: negocio.direccion.ciudad,
+    addressRegion: negocio.direccion.region,
+    addressCountry: negocio.direccion.pais,
+  },
+  geo: { '@type': 'GeoCoordinates', latitude: negocio.geo.lat, longitude: negocio.geo.lon },
+  hasMap: negocio.direccion.mapa,
+  openingHoursSpecification: horario.flatMap(({ dias, horas }) =>
+    horas.map(([opens, closes]) => ({ '@type': 'OpeningHoursSpecification', dayOfWeek: dias, opens, closes })),
+  ),
+  // Google entiende 00:00–00:00 como cerrado todo el día
+  specialOpeningHoursSpecification: cerrados.map(({ desde, hasta = desde }) => ({
+    '@type': 'OpeningHoursSpecification', validFrom: desde, validThrough: hasta, opens: '00:00', closes: '00:00',
+  })),
+  hasOfferCatalog: {
+    '@type': 'OfferCatalog',
+    name: textos.servicios.titulo,
+    itemListElement: servicios.map(({ nombre }) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: nombre } })),
+  },
+  sameAs: [negocio.instagram.url, ...negocio.redes],
+  potentialAction: { '@type': 'ReserveAction', target: negocio.reservas },
+};
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script is:inline>
+      // Elección de cookies guardada. Caduca a los 12 meses. Va aquí para que el aviso no parpadee.
+      (() => {
+        let valor = 'pendiente';
+        try {
+          const e = JSON.parse(localStorage.getItem('cookies'));
+          if (e && (e.valor === 'si' || e.valor === 'no') && Date.now() - e.fecha < 365 * 864e5) valor = e.valor;
+        } catch {}
+        document.documentElement.dataset.cookies = valor;
+      })();
+    </script>
+    <title>{titulo}</title>
+    <meta name="description" content={descripcion} />
+    <meta name="robots" content={oculta ? 'noindex' : 'max-image-preview:large'} />
+    {!oculta && <link rel="canonical" href={url} />}
+    <link rel="icon" type="image/png" href={ruta('/favicon.png')} />
+    <link rel="preload" href={fuente} as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#ffffff" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content={negocio.nombre} />
+    <meta property="og:title" content={titulo} />
+    <meta property="og:description" content={descripcion} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={imagen} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd).replaceAll('<', '\\u003c')} />
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <Cabecera />
+    <main id="contenido"><slot /></main>
+    <Pie />
+    <BarraMovil />
+    <AvisoCookies />
+  </body>
+</html>

@@ -1,0 +1,53 @@
+---
+import { negocio } from '../data/negocio';
+import { textos } from '../data/textos';
+import { ruta } from '../scripts/ruta';
+
+const { direccion, telefono, email, emailEmpleo, instagram } = negocio;
+const t = textos.pie;
+---
+
+<footer>
+  <div class="contenedor columnas">
+    <div>
+      <span class="nombre">{negocio.nombreCorto}</span>
+      <span>{direccion.calle} · {direccion.cp} {direccion.ciudad}</span>
+      <a href={telefono.enlace}>{telefono.texto}</a>
+      <a href={`mailto:${email}`}>{email}</a>
+    </div>
+    <div>
+      <strong>{t.empleo}</strong>
+      <span>{t.empleoTexto} <a href={`mailto:${emailEmpleo}`}>{emailEmpleo}</a></span>
+    </div>
+    <div>
+      <a href={instagram.url}>{t.instagram}</a>
+      <a href={ruta(negocio.condiciones)}>{t.condiciones}</a>
+      <a href={ruta('/cookies/')}>{textos.cookies.titulo}</a>
+      <button type="button" data-cookies-cambiar>{textos.cookies.cambiar}</button>
+    </div>
+  </div>
+  <p class="contenedor copia">© <span data-anio>{new Date().getFullYear()}</span> {negocio.nombre}</p>
+</footer>
+
+<script>
+  // La web es estática: esto mantiene el año al día aunque no se vuelva a publicar.
+  document.querySelector('[data-anio]')!.textContent = String(new Date().getFullYear());
+</script>
+
+<style>
+  footer { background: var(--texto); color: var(--fondo-2); font-size: var(--t-menor); }
+  .columnas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 40px; padding-block: 56px 40px; }
+  .columnas > div { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: 360px; }
+  strong { font-weight: 600; }
+  a, a:hover { color: inherit; }
+  button { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+  a:hover, button:hover { text-decoration-thickness: 2px; }
+  a:focus-visible, button:focus-visible { outline-color: #fff; }
+  .copia { padding-bottom: 32px; font-size: var(--t-menor); color: #a1a1a6; }
+
+  @media (max-width: 720px) {
+    .columnas { flex-direction: column; gap: 28px; }
+    a, button { display: inline-flex; align-items: center; min-height: 44px; }
+    .columnas > div { gap: 2px; }
+  }
+</style>
